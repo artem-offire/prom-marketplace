@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демо API маркетплейсу</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main id="main" class="container">
+  <h1>Демо API</h1>
+  <p class="muted">Навчальна сторінка для швидкої перевірки REST API <code>/api/v1</code> без Postman.
+    Застосунок без автентифікації: не відкривайте його в публічній мережі.
+    Документація ендпоїнтів: <a href="/swagger-ui.html">Swagger UI</a>. Інтерфейс магазину: <a href="/">головна</a>.</p>
+
+  <section class="card" aria-labelledby="s-register">
+    <h2 id="s-register">1. Реєстрація продавця</h2>
+    <div class="field">
+      <label for="name">Назва</label>
+      <input type="text" id="name" value="Демо-продавець">
+    </div>
+    <button type="button" class="btn btn-primary" id="btn-register">Зареєструвати</button>
+  </section>
+
+  <section class="card" aria-labelledby="s-topup">
+    <h2 id="s-topup">2. Поповнення балансу</h2>
+    <div class="field">
+      <label for="seller-id">Ідентифікатор продавця</label>
+      <input type="number" id="seller-id" min="1">
+    </div>
+    <div class="field">
+      <label for="amount">Сума, грн</label>
+      <input type="text" id="amount" value="1000.00" inputmode="decimal">
+    </div>
+    <button type="button" class="btn btn-primary" id="btn-topup">Поповнити</button>
+    <button type="button" class="btn btn-secondary" id="btn-balance">Показати баланс</button>
+  </section>
+
+  <section class="card" aria-labelledby="s-plans">
+    <h2 id="s-plans">3. Тарифні пакети</h2>
+    <button type="button" class="btn btn-secondary" id="btn-plans">Список пакетів</button>
+    <div class="field">
+      <label for="plan">Пакет</label>
+      <select id="plan">
+        <option value="START">START</option>
+        <option value="PRO">PRO</option>
+        <option value="BUSINESS">BUSINESS</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary" id="btn-purchase">Купити на місяць</button>
+  </section>
+
+  <section class="card" aria-labelledby="s-result">
+    <h2 id="s-result">Результат</h2>
+    <p id="status" role="status" aria-live="polite" class="muted">Запитів ще не було.</p>
+    <pre id="output" class="demo-output"></pre>
+  </section>
+</main>
+<script>
+  (function () {
+    var statusEl = document.getElementById('status');
+    var outputEl = document.getElementById('output');
+    var sellerInput = document.getElementById('seller-id');
+
+    function show(method, url, response, body) {
+      statusEl.textContent = method + ' ' + url + ': HTTP ' + response.status
+        + (response.ok ? '' : ' (помилка' + (body && body.code ? ': ' + body.code : '') + ')');
+      outputEl.textContent = body === null ? '' : JSON.stringify(body, null, 2);
+    }
+
+    function call(method, url, payload) {
+      var options = { method: method, headers: { 'Accept': 'application/json' } };
+      if (payload !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(payload);
+      }
+      return fetch(url, options).then(function (response) {
+        return response.text().then(function (text) {
+          var body = null;
+          try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+          show(method, url, response, body);
+          return { ok: response.ok, body: body };
+        });
+      }).catch(function (e) {
+        statusEl.textContent = 'Мережева помилка: ' + e.message;
+      });
+    }
+
+    function sellerId() {
+      var id = sellerInput.value;
+      if (!id) {
+        statusEl.textContent = 'Спочатку зареєструйте продавця або вкажіть його ідентифікатор.';
+        return null;
+      }
+      return id;
+    }
+
+    document.getElementById('btn-register').addEventListener('click', function () {
+      var email = 'demo-' + Date.now() + '@example.test';
+      call('POST', '/api/v1/sellers', { name: document.getElementById('name').value, email: email })
+        .then(function (r) { if (r && r.ok && r.body && r.body.id) { sellerInput.value = r.body.id; } });
+    });
+    document.getElementById('btn-topup').addEventListener('click', function () {
+      var id = sellerId();
+      if (id) {
+        call('POST', '/api/v1/sellers/' + id + '/balance/top-ups', {
+          amount: document.getElementById('amount').value,
+          idempotencyKey: 'demo-' + Date.now()
+        });
+      }
+    });
+    document.getElementById('btn-balance').addEventListener('click', function () {
+      var id = sellerId();
+      if (id) { call('GET', '/api/v1/sellers/' + id + '/balance'); }
+    });
+    document.getElementById('btn-plans').addEventListener('click', function () {
+      call('GET', '/api/v1/plans');
+    });
+    document.getElementById('btn-purchase').addEventListener('click', function () {
+      var id = sellerId();
+      if (id) {
+        call('POST', '/api/v1/sellers/' + id + '/subscription',
+          { planCode: document.getElementById('plan').value, period: 'MONTHLY' });
+      }
+    });
+  })();
+</script>
+</body>
+</html>

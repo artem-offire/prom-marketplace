@@ -22,7 +22,12 @@
       </form>
     </div>
     <p class="muted" th:if="${confirmBlocked and order.status.name() == 'NEW'}">Очікує оплати: підтвердити замовлення можна після онлайн-оплати.</p>
-    <p class="muted" th:if="${#lists.isEmpty(actions)}">Для цього статусу дій немає.</p>
+    <p class="muted" th:if="${returnDeadline != null and not returnExpired and order.status.name() == 'COMPLETED'}">
+      Повернення можливе до <span th:text="${@fmt.date(returnDeadline)}">01.01.2027</span> включно (14 днів від завершення).</p>
+    <p class="alert alert-info" role="note" th:if="${returnExpired}" data-test="return-expired">
+      Термін повернення минув <span th:text="${@fmt.date(returnDeadline)}">01.01.2027</span>:
+      повернути замовлення можна лише протягом 14 днів після завершення.</p>
+    <p class="muted" th:if="${#lists.isEmpty(actions) and not returnExpired}">Для цього статусу дій немає.</p>
   </section>
 
   <section class="card" aria-labelledby="items-heading">

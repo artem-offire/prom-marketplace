@@ -16,7 +16,6 @@ import ua.marketplace.common.error.NotFoundException;
 import ua.marketplace.common.web.PageResponse;
 import ua.marketplace.order.OrderAction;
 import ua.marketplace.order.OrderService;
-import ua.marketplace.order.OrderStateMachine;
 import ua.marketplace.order.OrderStatus;
 import ua.marketplace.order.PaymentMethod;
 import ua.marketplace.order.dto.OrderDto;
@@ -64,13 +63,16 @@ public class SellerOrderController {
         cabinet.load(sellerId, model);
         OrderDto order = cabinet.order(sellerId, orderId);
         PaymentDto payment = paymentService.findByOrder(orderId).orElse(null);
-        Set<OrderAction> actions = OrderStateMachine.allowedActions(order.status());
+        Set<OrderAction> actions = orderService.allowedActions(orderId);
         boolean confirmBlocked = order.paymentMethod() == PaymentMethod.ONLINE
             && (payment == null || payment.status() != PaymentStatus.CAPTURED);
         model.addAttribute("order", order);
         model.addAttribute("payment", payment);
         model.addAttribute("actions", actions);
         model.addAttribute("confirmBlocked", confirmBlocked);
+        model.addAttribute("returnDeadline", orderService.returnDeadline(orderId));
+        model.addAttribute("returnExpired", order.status() == OrderStatus.COMPLETED
+            && !actions.contains(OrderAction.RETURN));
         return "cabinet/order";
     }
 
