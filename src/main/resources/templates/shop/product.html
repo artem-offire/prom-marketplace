@@ -29,6 +29,8 @@
                th:disabled="${product.stock <= 0}">
       </div>
       <button type="submit" class="btn btn-primary" th:disabled="${product.stock <= 0}">Купити</button>
+      <button type="submit" class="btn btn-secondary" th:formaction="@{/cart/add}" formmethod="post"
+              th:disabled="${product.stock <= 0}" data-test="add-to-cart">Додати в кошик</button>
       <p class="muted" th:if="${product.stock <= 0}">Купити зараз неможливо</p>
     </form>
   </article>

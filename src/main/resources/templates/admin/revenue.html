@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Доходи платформи', ~{::main})}">
+<body>
+<main id="main" class="container">
+  <div th:replace="~{fragments/temp-access-banner :: banner}"></div>
+  <nav aria-label="Розділи адмінки"><a th:href="@{/admin/categories}">Категорії</a> | <strong>Доходи</strong></nav>
+  <h1>Адмінка: доходи платформи</h1>
+
+  <form class="filter-bar" th:action="@{/admin/revenue}" method="get">
+    <div class="field">
+      <label for="from">З дати</label>
+      <input type="date" id="from" name="from" th:value="${report.from}">
+    </div>
+    <div class="field">
+      <label for="to">По дату</label>
+      <input type="date" id="to" name="to" th:value="${report.to}">
+    </div>
+    <button type="submit" class="btn btn-secondary">Показати</button>
+  </form>
+
+  <p class="revenue-total">Разом: <strong data-test="revenue-total" th:text="${@fmt.money(report.total)}">0,00 грн</strong>
+    <span class="muted" th:if="${report.from == null and report.to == null}">за весь час</span></p>
+
+  <section aria-labelledby="chart-heading">
+    <h2 id="chart-heading">Розподіл за джерелами</h2>
+    <ul class="bar-chart" data-test="revenue-chart">
+      <li th:each="b : ${bars}" class="bar-row">
+        <span class="bar-label" th:text="#{revenue.__${b.account}__}">Джерело</span>
+        <span class="bar-track" aria-hidden="true"><span class="bar-fill" th:style="|width: ${b.share}%|"></span></span>
+        <span class="bar-value" th:text="${@fmt.money(b.amount)}">0,00 грн</span>
+      </li>
+    </ul>
+  </section>
+
+  <div class="table-scroll">
+    <table class="table" data-test="revenue-table">
+      <caption>Доходи за джерелами (кредити мінус дебети рахунків доходу)</caption>
+      <thead>
+        <tr>
+          <th scope="col">Джерело</th>
+          <th scope="col">Рахунок</th>
+          <th scope="col" class="num">Сума</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="l : ${report.lines}">
+          <th scope="row" th:text="#{revenue.__${l.account}__}">Джерело</th>
+          <td><code th:text="${l.account}">REVENUE_ADS</code></td>
+          <td class="num" th:text="${@fmt.money(l.amount)}">0,00 грн</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2">Разом</th>
+          <td class="num" th:text="${@fmt.money(report.total)}">0,00 грн</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</main>
+</body>
+</html>

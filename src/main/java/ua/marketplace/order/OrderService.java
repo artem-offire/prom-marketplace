@@ -5,6 +5,7 @@ import static ua.marketplace.billing.AccountCodes.sellerBalance;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -140,6 +141,11 @@ public class OrderService {
             .orElseThrow(() -> new NotFoundException(ErrorCode.ORDER_NOT_FOUND, "Order not found: " + orderId));
         OrderStatus from = o.getStatus();
         OrderStatus to = OrderStateMachine.next(from, action);
+        if (action == OrderAction.RETURN
+                && !OrderStateMachine.returnPeriodOpen(o.getCompletedAt(), LocalDate.now(clock), clock.getZone())) {
+            throw new BusinessRuleException(ErrorCode.RETURN_PERIOD_EXPIRED,
+                "Return period of " + OrderStateMachine.RETURN_PERIOD_DAYS + " days has expired");
+        }
 
         if (action == OrderAction.CONFIRM) {
             if (o.getPaymentMethod() == PaymentMethod.ONLINE && !paymentStatusPort.isCaptured(o.getId())) {
@@ -191,6 +197,20 @@ public class OrderService {
             publisher.publishEvent(new OrderCancelledEvent(orderId, o.getSellerId(), from, action));
         }
         return toDto(o);
+    }
+
+    /** Дозволені дії для замовлення з урахуванням терміну повернення. */
+    @Transactional(readOnly = true)
+    public Set<OrderAction> allowedActions(Long orderId) {
+        Order o = findOrder(orderId);
+        return OrderStateMachine.allowedActions(o.getStatus(), o.getCompletedAt(), LocalDate.now(clock),
+            clock.getZone());
+    }
+
+    /** Останній день повернення (включно) або null. */
+    @Transactional(readOnly = true)
+    public LocalDate returnDeadline(Long orderId) {
+        return OrderStateMachine.returnDeadline(findOrder(orderId).getCompletedAt(), clock.getZone());
     }
 
     private Order findOrder(Long id) {

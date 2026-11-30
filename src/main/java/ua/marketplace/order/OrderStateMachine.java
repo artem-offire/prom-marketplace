@@ -1,5 +1,8 @@
 package ua.marketplace.order;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.Set;
 import ua.marketplace.common.error.BusinessRuleException;
@@ -27,6 +30,29 @@ public final class OrderStateMachine {
             if (transition(current, action) != null) {
                 result.add(action);
             }
+        }
+        return result;
+    }
+
+    /** Термін повернення завершеного замовлення, днів. */
+    public static final int RETURN_PERIOD_DAYS = 14;
+
+    /** Останній день, коли ще можна повернути замовлення (включно); null, якщо замовлення не завершене. */
+    public static LocalDate returnDeadline(Instant completedAt, ZoneId zone) {
+        return completedAt == null ? null : LocalDate.ofInstant(completedAt, zone).plusDays(RETURN_PERIOD_DAYS);
+    }
+
+    public static boolean returnPeriodOpen(Instant completedAt, LocalDate today, ZoneId zone) {
+        LocalDate deadline = returnDeadline(completedAt, zone);
+        return deadline != null && !today.isAfter(deadline);
+    }
+
+    /** Дозволені дії з урахуванням терміну повернення (14 днів від завершення). */
+    public static Set<OrderAction> allowedActions(OrderStatus current, Instant completedAt, LocalDate today,
+                                                  ZoneId zone) {
+        Set<OrderAction> result = allowedActions(current);
+        if (result.contains(OrderAction.RETURN) && !returnPeriodOpen(completedAt, today, zone)) {
+            result.remove(OrderAction.RETURN);
         }
         return result;
     }
