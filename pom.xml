@@ -22,6 +22,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <archunit.version>1.4.1</archunit.version>
         <springdoc.version>2.8.9</springdoc.version>
+        <!-- 1.21.4+: сумісність з Docker Engine 29 (мінімальна версія API 1.44) на раннерах GitHub Actions -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>

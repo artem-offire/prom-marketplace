@@ -45,7 +45,7 @@ class DashboardExpiryWarningTest {
         String html = dashboard(seller);
 
         assertThat(html).contains("data-test=\"plan-expiry-warning\"")
-            .contains("Пакет завершується " + end.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+            .contains("Пакет завершується <span>" + end.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + "</span>");
         Html.assertClean(html);
     }
 

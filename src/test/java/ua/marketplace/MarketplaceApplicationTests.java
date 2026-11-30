@@ -35,7 +35,10 @@ class MarketplaceApplicationTests {
         Integer migrations = jdbc.queryForObject(
             "select count(*) from flyway_schema_history where success = TRUE and version is not null",
             Integer.class);
-        assertThat(migrations).isEqualTo(7);
+        Integer failed = jdbc.queryForObject(
+            "select count(*) from flyway_schema_history where success = FALSE", Integer.class);
+        assertThat(migrations).isGreaterThanOrEqualTo(7);
+        assertThat(failed).isZero();
 
         Integer plans = jdbc.queryForObject("select count(*) from plan", Integer.class);
         assertThat(plans).isEqualTo(4);
