@@ -11,6 +11,7 @@ import ua.marketplace.catalog.ProductService;
 import ua.marketplace.order.OrderService;
 import ua.marketplace.order.OrderStatus;
 import ua.marketplace.subscription.PlanLimits;
+import ua.marketplace.subscription.SubscriptionService;
 
 @Controller
 public class DashboardController {
@@ -21,9 +22,12 @@ public class DashboardController {
     private final PlanLimits planLimits;
     private final OrderService orderService;
     private final CampaignService campaignService;
+    private final SubscriptionService subscriptionService;
 
     public DashboardController(CabinetContext cabinet, BalanceService balanceService, ProductService productService,
-                               PlanLimits planLimits, OrderService orderService, CampaignService campaignService) {
+                               PlanLimits planLimits, OrderService orderService, CampaignService campaignService,
+                               SubscriptionService subscriptionService) {
+        this.subscriptionService = subscriptionService;
         this.cabinet = cabinet;
         this.balanceService = balanceService;
         this.productService = productService;
@@ -42,6 +46,7 @@ public class DashboardController {
         model.addAttribute("newOrders", orderService.listBySeller(sellerId, OrderStatus.NEW, 0, 1).totalElements());
         model.addAttribute("activeCampaigns", campaignService.listBySeller(sellerId).stream()
             .filter(c -> c.status() == CampaignStatus.ACTIVE).count());
+        model.addAttribute("expiresOn", subscriptionService.expiryWarning(sellerId).orElse(null));
         return "cabinet/dashboard";
     }
 }

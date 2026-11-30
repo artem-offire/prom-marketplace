@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ua.marketplace.catalog.dto.ProductDto;
@@ -26,17 +25,26 @@ public class MarketplaceQueryService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProductDto> search(Long categoryId, String q, int page, int size) {
+        return search(categoryId, q, ProductSort.NEWEST, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductDto> search(Long categoryId, String q, ProductSort sort, int page, int size) {
         Set<Long> sellerIds = planLimits.visibleSellerIds();
         if (sellerIds.isEmpty()) {
             return PageResponse.empty(page, size);
         }
-        String pattern = "%" + (q == null ? "" : q.trim().toLowerCase(Locale.ROOT)) + "%";
-        Pageable p = Paging.of(page, size,
-            Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
+        String pattern = "%" + escapeLike(q == null ? "" : q.trim().toLowerCase(Locale.ROOT)) + "%";
+        Pageable p = Paging.of(page, size, (sort == null ? ProductSort.NEWEST : sort).sort());
         Page<Product> result = categoryId == null
             ? productRepo.searchVisible(sellerIds, pattern, p)
             : productRepo.searchVisibleInCategory(sellerIds, categoryId, pattern, p);
         return PageResponse.of(result, this::toDto);
+    }
+
+    /** Екранує символи шаблону LIKE, щоб вони шукалися буквально. */
+    static String escapeLike(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     /** Товар видно покупцеві: статус ACTIVE і пакет продавця дозволяє показ у вітрині. */

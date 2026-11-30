@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import ua.marketplace.advertising.AdAuctionService;
 import ua.marketplace.catalog.CategoryService;
 import ua.marketplace.catalog.MarketplaceQueryService;
+import ua.marketplace.catalog.ProductSort;
 import ua.marketplace.catalog.dto.CategoryDto;
 import ua.marketplace.catalog.dto.ProductDto;
 import ua.marketplace.common.error.ErrorCode;
@@ -40,6 +41,7 @@ public class CatalogController {
     @GetMapping("/catalog")
     public String catalog(@RequestParam(required = false) Long category,
                           @RequestParam(required = false) String q,
+                          @RequestParam(required = false) String sort,
                           @RequestParam(defaultValue = "0") int page,
                           HttpSession session, Model model) {
         List<CategoryDto> categories = categoryService.list();
@@ -57,15 +59,18 @@ public class CatalogController {
             }
         }
 
-        PageResponse<ProductDto> results = queryService.search(category, q, page, PAGE_SIZE);
+        ProductSort productSort = ProductSort.fromParam(sort);
+        PageResponse<ProductDto> results = queryService.search(category, q, productSort, page, PAGE_SIZE);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("category", category);
         params.put("q", q);
+        params.put("sort", productSort == ProductSort.NEWEST ? null : productSort.param());
 
         model.addAttribute("categories", categories);
         model.addAttribute("categoryNames", CategoryNames.byId(categories));
         model.addAttribute("selectedCategory", category);
         model.addAttribute("q", q);
+        model.addAttribute("sort", productSort.param());
         model.addAttribute("ads", ads);
         model.addAttribute("results", results);
         model.addAttribute("pager", PageModel.of(results, "/catalog", params));

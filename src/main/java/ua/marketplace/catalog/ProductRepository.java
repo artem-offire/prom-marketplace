@@ -16,16 +16,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     List<Product> findByIdIn(Collection<Long> ids);
 
-    /**
-     * Символи подстановки LIKE (% і _) у пошуковому рядку не екрануються: відома межа.
-     */
+    List<Product> findBySellerIdAndStatusOrderByCreatedAtDescIdDesc(Long sellerId, ProductStatus status);
+
+    /** pattern уже містить екрановані символи % і _ (екранувальний символ: зворотна коса риска). */
     @Query("select p from Product p where p.status = ua.marketplace.catalog.ProductStatus.ACTIVE "
-            + "and p.sellerId in :sellerIds and lower(p.title) like :pattern")
+            + "and p.sellerId in :sellerIds and lower(p.title) like :pattern escape '\\'")
     Page<Product> searchVisible(@Param("sellerIds") Collection<Long> sellerIds,
                                 @Param("pattern") String pattern, Pageable pageable);
 
     @Query("select p from Product p where p.status = ua.marketplace.catalog.ProductStatus.ACTIVE "
-            + "and p.sellerId in :sellerIds and p.categoryId = :categoryId and lower(p.title) like :pattern")
+            + "and p.sellerId in :sellerIds and p.categoryId = :categoryId and lower(p.title) like :pattern escape '\\'")
     Page<Product> searchVisibleInCategory(@Param("sellerIds") Collection<Long> sellerIds,
                                           @Param("categoryId") Long categoryId,
                                           @Param("pattern") String pattern, Pageable pageable);

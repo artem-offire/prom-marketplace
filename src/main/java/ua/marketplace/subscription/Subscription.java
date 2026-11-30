@@ -47,6 +47,14 @@ public class Subscription {
 
     private boolean autoRenew;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private PlanCode pendingPlanCode;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private BillingPeriod pendingBillingPeriod;
+
     protected Subscription() {
     }
 
@@ -64,6 +72,24 @@ public class Subscription {
 
     public void cancel() {
         this.status = SubscriptionStatus.CANCELLED;
+    }
+
+    public void expire() {
+        this.status = SubscriptionStatus.EXPIRED;
+    }
+
+    /** Відкладене зниження: застосовується з кінця поточного періоду. */
+    public void scheduleChange(PlanCode planCode, BillingPeriod period) {
+        this.pendingPlanCode = planCode;
+        this.pendingBillingPeriod = period;
+    }
+
+    public PlanCode getPendingPlanCode() {
+        return pendingPlanCode;
+    }
+
+    public BillingPeriod getPendingBillingPeriod() {
+        return pendingBillingPeriod;
     }
 
     public Long getId() {

@@ -108,6 +108,24 @@ public class ProductService {
         return toDto(p);
     }
 
+    /**
+     * Залишає активними не більше limit товарів продавця: найновіші понад ліміт отримують HIDDEN.
+     * Повторний виклик нічого не змінює. Повертає кількість схованих.
+     */
+    @Transactional
+    public int hideOverLimit(Long sellerId, int limit) {
+        List<Product> active = productRepo.findBySellerIdAndStatusOrderByCreatedAtDescIdDesc(sellerId, ACTIVE);
+        int excess = active.size() - limit;
+        if (excess <= 0) {
+            return 0;
+        }
+        Instant now = Instant.now(clock);
+        for (Product p : active.subList(0, excess)) {
+            p.update(null, null, null, null, null, ProductStatus.HIDDEN, now);
+        }
+        return excess;
+    }
+
     /** Кількість товарів, що займають ліміт пакета (усі, крім ARCHIVED): та сама умова, що в create. */
     @Transactional(readOnly = true)
     public long countUsed(Long sellerId) {

@@ -11,6 +11,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     List<Subscription> findBySellerId(Long sellerId);
 
+    List<Subscription> findByStatusAndEndDateBefore(SubscriptionStatus status, java.time.LocalDate date);
+
     @Query("select s.sellerId from Subscription s, Plan p where p.code = s.planCode "
             + "and s.status = ua.marketplace.subscription.SubscriptionStatus.ACTIVE "
             + "and p.marketplaceVisible = true")
