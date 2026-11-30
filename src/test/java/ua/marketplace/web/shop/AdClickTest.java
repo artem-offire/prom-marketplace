@@ -44,7 +44,8 @@ class AdClickTest {
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/products/" + product));
 
-        assertThat(fx.balance(seller)).isEqualTo(before.minus(Money.of("3.00")));
+        // Єдине оголошення платить мінімальну ставку категорії 1.00 (аукціон другої ціни).
+        assertThat(fx.balance(seller)).isEqualTo(before.minus(Money.of("1.00")));
     }
 
     @Test

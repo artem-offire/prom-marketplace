@@ -126,6 +126,14 @@ public class ProductService {
         return excess;
     }
 
+    /** Новий показник якості (0.10..1.00), розрахований модулем реклами. */
+    @Transactional
+    public void updateQualityScore(Long productId, java.math.BigDecimal score) {
+        Product p = productRepo.findById(productId)
+            .orElseThrow(() -> new NotFoundException(ErrorCode.PRODUCT_NOT_FOUND, "Product not found: " + productId));
+        p.updateQualityScore(score);
+    }
+
     /** Кількість товарів, що займають ліміт пакета (усі, крім ARCHIVED): та сама умова, що в create. */
     @Transactional(readOnly = true)
     public long countUsed(Long sellerId) {

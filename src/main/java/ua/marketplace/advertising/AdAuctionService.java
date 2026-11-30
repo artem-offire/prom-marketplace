@@ -12,9 +12,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ua.marketplace.advertising.AuctionRanker.Candidate;
+import ua.marketplace.advertising.AuctionRanker.Priced;
 import ua.marketplace.advertising.AuctionRanker.Ranked;
 import ua.marketplace.advertising.dto.PlacementDto;
 import ua.marketplace.billing.BalanceService;
+import ua.marketplace.catalog.CategoryService;
 import ua.marketplace.catalog.ProductService;
 import ua.marketplace.catalog.ProductView;
 import ua.marketplace.common.money.Money;
@@ -27,12 +29,15 @@ public class AdAuctionService {
     private final AdImpressionRepository impressionRepo;
     private final ProductService productService;
     private final BalanceService balanceService;
+    private final CategoryService categoryService;
     private final AdsProperties props;
     private final Clock clock;
 
     public AdAuctionService(AdBidRepository bidRepo, AdCampaignRepository campaignRepo,
                             AdImpressionRepository impressionRepo, ProductService productService,
-                            BalanceService balanceService, AdsProperties props, Clock clock) {
+                            BalanceService balanceService, CategoryService categoryService,
+                            AdsProperties props, Clock clock) {
+        this.categoryService = categoryService;
         this.bidRepo = bidRepo;
         this.campaignRepo = campaignRepo;
         this.impressionRepo = impressionRepo;
@@ -93,14 +98,18 @@ public class AdAuctionService {
                 b.getBidAmount(), pv.qualityScore(), b.getCreatedAt()));
         }
 
-        List<Ranked> ranked = AuctionRanker.rank(candidates, n);
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        Money minBid = categoryService.getView(categoryId).minBid();
         List<PlacementDto> result = new ArrayList<>();
-        for (Ranked r : ranked) {
+        for (Priced priced : AuctionRanker.rankAndPrice(candidates, n, minBid)) {
+            Ranked r = priced.ranked();
             Candidate c = r.candidate();
             ProductView pv = products.get(c.productId());
             AdImpression impression = impressionRepo.save(new AdImpression(
                 c.bidId(), c.campaignId(), c.productId(), c.categoryId(), r.position(), r.adRank(),
-                c.bidAmount(), sessionId, now));
+                priced.cpc(), sessionId, now));
             result.add(new PlacementDto(impression.getId(), r.position(), c.productId(), pv.sellerId(),
                 pv.title(), pv.price().amount()));
         }

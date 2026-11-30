@@ -57,6 +57,7 @@ app:
     min-daily-budget: 50.00
     default-slots: 3
     max-slots: 10
+    click-ttl-minutes: 30
   ui:
     dev-tools: true
 

@@ -4,6 +4,7 @@ import static ua.marketplace.billing.AccountCodes.REVENUE_ADS;
 import static ua.marketplace.billing.AccountCodes.sellerBalance;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,11 +30,16 @@ public class ClickChargingService {
     private final AdCampaignRepository campaignRepo;
     private final LedgerService ledger;
     private final BalanceService balanceService;
+    private final QualityScoreService qualityScoreService;
+    private final AdsProperties props;
     private final Clock clock;
 
     public ClickChargingService(AdImpressionRepository impressionRepo, AdClickRepository clickRepo,
                                 AdCampaignRepository campaignRepo, LedgerService ledger,
-                                BalanceService balanceService, Clock clock) {
+                                BalanceService balanceService, QualityScoreService qualityScoreService,
+                                AdsProperties props, Clock clock) {
+        this.qualityScoreService = qualityScoreService;
+        this.props = props;
         this.impressionRepo = impressionRepo;
         this.clickRepo = clickRepo;
         this.campaignRepo = campaignRepo;
@@ -44,6 +50,20 @@ public class ClickChargingService {
 
     @Transactional
     public ClickResponse registerClick(UUID impressionId, String sessionId) {
+        return registerClick(impressionId, sessionId, Instant.now(clock));
+    }
+
+    /** now передається явно для тестів з фіксованим часом. */
+    @Transactional
+    public ClickResponse registerClick(UUID impressionId, String sessionId, Instant now) {
+        ClickResponse response = doRegister(impressionId, sessionId, now);
+        if (response.status() != ClickStatus.DUPLICATE && response.status() != ClickStatus.EXPIRED) {
+            impressionRepo.findById(impressionId).ifPresent(i -> qualityScoreService.recalculate(i.getProductId()));
+        }
+        return response;
+    }
+
+    private ClickResponse doRegister(UUID impressionId, String sessionId, Instant now) {
         AdImpression imp = impressionRepo.findById(impressionId)
             .orElseThrow(() -> new NotFoundException(ErrorCode.IMPRESSION_NOT_FOUND,
                 "Impression not found: " + impressionId));
@@ -51,8 +71,13 @@ public class ClickChargingService {
         AdCampaign campaign = campaignRepo.findForUpdate(imp.getCampaignId())
             .orElseThrow(() -> new NotFoundException(ErrorCode.CAMPAIGN_NOT_FOUND,
                 "Campaign not found: " + imp.getCampaignId()));
-        Instant now = Instant.now(clock);
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = LocalDate.ofInstant(now, clock.getZone());
+
+        if (now.isAfter(imp.getShownAt().plus(Duration.ofMinutes(props.clickTtl())))) {
+            AdClick expired = clickRepo.save(new AdClick(impressionId, sessionId, Money.ZERO,
+                ClickStatus.EXPIRED, null, now));
+            return new ClickResponse(expired.getId(), ClickStatus.EXPIRED, Money.ZERO.amount());
+        }
 
         if (clickRepo.existsByImpressionId(impressionId)) {
             AdClick dup = clickRepo.save(new AdClick(impressionId, sessionId, Money.ZERO,
