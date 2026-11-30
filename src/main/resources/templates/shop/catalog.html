@@ -18,6 +18,14 @@
       <label for="q">Пошук</label>
       <input type="search" id="q" name="q" th:value="${q}" maxlength="100" placeholder="Назва товару">
     </div>
+    <div class="field">
+      <label for="sort">Сортування</label>
+      <select id="sort" name="sort">
+        <option value="new" th:selected="${sort == 'new'}">Спочатку нові</option>
+        <option value="price_asc" th:selected="${sort == 'price_asc'}">Спочатку дешевші</option>
+        <option value="price_desc" th:selected="${sort == 'price_desc'}">Спочатку дорожчі</option>
+      </select>
+    </div>
     <button type="submit" class="btn btn-primary">Показати</button>
   </form>
 

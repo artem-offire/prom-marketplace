@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Зміна пакета', ~{::main})}">
+<body>
+<main id="main" class="container">
+  <div th:replace="~{fragments/cabinet-nav :: nav(${seller}, 'plan')}"></div>
+  <h1>Зміна пакета</h1>
+  <p>
+    Поточний пакет: <strong th:text="${quote.currentPlan.name()}">PRO</strong>.
+    Новий пакет: <strong th:text="${quote.planCode.name()}">BUSINESS</strong>
+    (<span th:text="${quote.period.name() == 'YEARLY'} ? 'на рік' : 'на місяць'">на місяць</span>).
+  </p>
+
+  <th:block th:unless="${quote.deferred}">
+    <dl class="summary">
+      <dt>Ціна нового пакета</dt>
+      <dd data-test="new-price" th:text="${@fmt.money(quote.newPrice)}">5 990,00 грн</dd>
+      <dt>Кредит за невикористані дні</dt>
+      <dd data-test="credit" th:text="${@fmt.money(quote.credit)}">1 245,00 грн</dd>
+      <dt>До списання</dt>
+      <dd data-test="charge"><strong th:text="${@fmt.money(quote.charge)}">4 745,00 грн</strong></dd>
+      <dt>Діє з</dt>
+      <dd th:text="${@fmt.date(quote.effectiveDate)}">01.01.2027</dd>
+    </dl>
+    <p>Баланс: <strong th:text="${@fmt.money(balance.balance)}">0,00 грн</strong></p>
+    <p class="alert alert-warning" role="alert" th:if="${missing.signum() > 0}">
+      Не вистачає <span th:text="${@fmt.money(missing)}">0,00 грн</span>.
+      <a th:href="@{/cabinet/{sid}/balance(sid=${seller.id})}">Поповнити баланс</a>
+    </p>
+  </th:block>
+  <p class="alert alert-info" role="note" th:if="${quote.deferred}" data-test="deferred">
+    Перехід на дешевший пакет почне діяти після
+    <span th:text="${@fmt.date(quote.effectiveDate)}">01.01.2027</span>. Списання немає.
+  </p>
+
+  <form th:action="@{/cabinet/{sid}/plan/change(sid=${seller.id})}" method="post">
+    <input type="hidden" name="planCode" th:value="${quote.planCode.name()}">
+    <input type="hidden" name="period" th:value="${quote.period.name()}">
+    <button type="submit" class="btn btn-primary">Підтвердити зміну</button>
+    <a class="btn btn-secondary" th:href="@{/cabinet/{sid}/plan(sid=${seller.id})}">Скасувати</a>
+  </form>
+</main>
+</body>
+</html>

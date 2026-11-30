@@ -8,7 +8,12 @@
   <p>Баланс: <strong th:text="${@fmt.money(balance.balance)}">0,00 грн</strong>
     <a th:href="@{/cabinet/{sid}/balance(sid=${seller.id})}">Поповнити</a></p>
   <p class="alert alert-info" role="note" th:unless="${onFree}">
-    Зміна пакета з перерахунком стане доступною найближчим часом
+    Підвищення пакета діє одразу: вартість невикористаних днів поточного пакета зараховується.
+    Перехід на дешевший пакет почне діяти з кінця поточного періоду.
+  </p>
+  <p class="alert alert-info" role="note" th:if="${subscription.pendingPlanCode != null}">
+    Заплановано перехід на <strong th:text="${subscription.pendingPlanCode.name()}">START</strong>
+    після <span th:text="${@fmt.date(subscription.endDate)}">01.01.2027</span>.
   </p>
 
   <div class="table-scroll">
@@ -23,7 +28,7 @@
           <th scope="col" class="num">Ліміт товарів</th>
           <th scope="col">Показ у вітрині</th>
           <th scope="col">Функції</th>
-          <th scope="col">Купівля</th>
+          <th scope="col">Дія</th>
         </tr>
       </thead>
       <tbody>
@@ -45,7 +50,9 @@
             <span class="muted" th:if="${#lists.isEmpty(r.plan.features)}">Базові</span>
           </td>
           <td>
-            <span class="muted" th:if="${r.plan.code.name() == 'FREE'}">Безкоштовно</span>
+            <span class="muted" th:if="${r.plan.code.name() == 'FREE' and onFree}">Безкоштовно</span>
+            <a class="btn btn-secondary btn-block" th:if="${r.plan.code.name() == 'FREE' and not onFree}"
+               th:href="@{/cabinet/{sid}/plan/change(sid=${seller.id},planCode='FREE',period='MONTHLY')}">Перейти з кінця періоду</a>
             <th:block th:if="${r.plan.code.name() != 'FREE'}">
               <th:block th:if="${onFree}">
                 <form th:action="@{/cabinet/{sid}/plan/purchase(sid=${seller.id})}" method="post">
@@ -64,8 +71,10 @@
                   <span th:text="${@fmt.money(r.missingYearly)}">0,00 грн</span></p>
               </th:block>
               <th:block th:unless="${onFree}">
-                <button type="button" class="btn btn-primary btn-block" disabled>Купити на місяць</button>
-                <button type="button" class="btn btn-secondary btn-block" disabled>Купити на рік</button>
+                <a class="btn btn-primary btn-block" data-test="change-monthly"
+                   th:href="@{/cabinet/{sid}/plan/change(sid=${seller.id},planCode=${r.plan.code.name()},period='MONTHLY')}">Змінити: місяць</a>
+                <a class="btn btn-secondary btn-block" data-test="change-yearly"
+                   th:href="@{/cabinet/{sid}/plan/change(sid=${seller.id},planCode=${r.plan.code.name()},period='YEARLY')}">Змінити: рік</a>
               </th:block>
             </th:block>
           </td>

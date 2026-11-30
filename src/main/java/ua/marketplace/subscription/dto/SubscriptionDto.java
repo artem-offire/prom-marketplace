@@ -8,5 +8,5 @@ import ua.marketplace.subscription.SubscriptionStatus;
 
 public record SubscriptionDto(Long id, Long sellerId, PlanCode planCode, BillingPeriod billingPeriod,
                               BigDecimal pricePaid, LocalDate startDate, LocalDate endDate,
-                              SubscriptionStatus status) {
+                              SubscriptionStatus status, PlanCode pendingPlanCode) {
 }

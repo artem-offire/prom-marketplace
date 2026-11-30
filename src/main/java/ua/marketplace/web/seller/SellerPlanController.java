@@ -15,6 +15,7 @@ import ua.marketplace.common.error.BusinessRuleException;
 import ua.marketplace.subscription.BillingPeriod;
 import ua.marketplace.subscription.PlanCode;
 import ua.marketplace.subscription.SubscriptionService;
+import ua.marketplace.subscription.dto.PlanChangeQuote;
 import ua.marketplace.subscription.dto.PlanDto;
 import ua.marketplace.subscription.dto.SubscriptionDto;
 import ua.marketplace.web.support.Flash;
@@ -64,9 +65,8 @@ public class SellerPlanController {
         SubscriptionDto current = subscriptionService.getActive(sellerId);
         String back = "redirect:/cabinet/" + sellerId + "/plan";
         if (current.planCode() != PlanCode.FREE) {
-            redirect.addFlashAttribute(Flash.ERROR,
-                "Зміна пакета з перерахунком стане доступною найближчим часом");
-            return back;
+            return "redirect:/cabinet/" + sellerId + "/plan/change?planCode=" + planCode.name()
+                + "&period=" + period.name();
         }
         try {
             subscriptionService.purchase(sellerId, planCode, period);
@@ -75,6 +75,44 @@ public class SellerPlanController {
             redirect.addFlashAttribute(Flash.ERROR, uiErrors.message(e.code()));
         }
         return back;
+    }
+
+    /** Сторінка підтвердження зміни пакета: кредит за невикористані дні і сума до списання. */
+    @GetMapping("/cabinet/{sellerId}/plan/change")
+    public String changePreview(@PathVariable Long sellerId, @RequestParam PlanCode planCode,
+                                @RequestParam BillingPeriod period, Model model, RedirectAttributes redirect) {
+        cabinet.load(sellerId, model);
+        SubscriptionDto current = subscriptionService.getActive(sellerId);
+        if (current.planCode() == planCode && current.billingPeriod() == period) {
+            redirect.addFlashAttribute(Flash.ERROR, "Цей пакет уже активний");
+            return "redirect:/cabinet/" + sellerId + "/plan";
+        }
+        PlanChangeQuote quote = subscriptionService.quoteChange(sellerId, planCode, period);
+        BalanceDto balance = balanceService.getBalance(sellerId);
+        model.addAttribute("quote", quote);
+        model.addAttribute("balance", balance);
+        model.addAttribute("missing", shortfall(quote.charge(), balance.balance()));
+        return "cabinet/plan-change";
+    }
+
+    @PostMapping("/cabinet/{sellerId}/plan/change")
+    public String change(@PathVariable Long sellerId, @RequestParam PlanCode planCode,
+                         @RequestParam BillingPeriod period, RedirectAttributes redirect) {
+        String back = "redirect:/cabinet/" + sellerId + "/plan";
+        cabinetSeller(sellerId);
+        try {
+            PlanChangeQuote quote = subscriptionService.changePlan(sellerId, planCode, period);
+            redirect.addFlashAttribute(Flash.SUCCESS, quote.deferred()
+                ? "Пакет " + planCode.name() + " почне діяти після завершення поточного періоду"
+                : "Пакет змінено на " + planCode.name());
+        } catch (BusinessRuleException e) {
+            redirect.addFlashAttribute(Flash.ERROR, uiErrors.message(e.code()));
+        }
+        return back;
+    }
+
+    private void cabinetSeller(Long sellerId) {
+        subscriptionService.getActive(sellerId);
     }
 
     private static BigDecimal shortfall(BigDecimal price, BigDecimal balance) {

@@ -10,6 +10,11 @@
     Баланс від’ємний: поповніть його, щоб реклама і нові покупки пакетів працювали.
     <a th:href="@{/cabinet/{sid}/balance(sid=${seller.id})}">Поповнити баланс</a>
   </div>
+  <div class="alert alert-warning" role="alert" th:if="${expiresOn != null}" data-test="plan-expiry-warning">
+    Пакет завершується <span th:text="${@fmt.date(expiresOn)}">01.01.2027</span>.
+    Поповніть баланс або змініть пакет, інакше після завершення кабінет перейде на FREE.
+    <a th:href="@{/cabinet/{sid}/plan(sid=${seller.id})}">Тарифні пакети</a>
+  </div>
   <div class="alert alert-info" role="note" th:unless="${visible}">
     Товари не показуються у вітрині на пакеті FREE. Оберіть платний пакет, щоб покупці побачили ваші товари.
     <a th:href="@{/cabinet/{sid}/plan(sid=${seller.id})}">Переглянути пакети</a>

@@ -22,8 +22,9 @@ public class MarketplaceController {
     public ResponseEntity<PageResponse<ProductDto>> search(
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(queryService.search(categoryId, q, page, size));
+        return ResponseEntity.ok(queryService.search(categoryId, q, ProductSort.fromParam(sort), page, size));
     }
 }
