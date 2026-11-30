@@ -51,7 +51,7 @@ class ClickChargingServiceTest {
 
     @Test
     void chargesOnceDuplicatesAndStopsWithoutFunds() {
-        long category = freshCategory();
+        long category = freshCategory("3.00");
         long seller = fx.sellerWithPlan(PlanCode.PRO);
         fx.topUp(seller, "5.00");
         long campaignId = setupCampaign(seller, category, "100.00", "3.00");
@@ -80,7 +80,7 @@ class ClickChargingServiceTest {
 
     @Test
     void dailyBudgetLimitsClicks() {
-        long category = freshCategory();
+        long category = freshCategory("20.00");
         long seller = fx.sellerWithPlan(PlanCode.PRO);
         fx.topUp(seller, "1000.00");
         setupCampaign(seller, category, "50.00", "20.00");
@@ -103,7 +103,7 @@ class ClickChargingServiceTest {
 
     @Test
     void spentCounterResetsOnNewDay() {
-        long category = freshCategory();
+        long category = freshCategory("3.00");
         long seller = fx.sellerWithPlan(PlanCode.PRO);
         fx.topUp(seller, "5.00");
         long campaignId = setupCampaign(seller, category, "100.00", "3.00");
@@ -134,8 +134,9 @@ class ClickChargingServiceTest {
         return placements.get(0).impressionId();
     }
 
-    private long freshCategory() {
+    /** Єдине оголошення в категорії платить мінімальну ставку категорії (аукціон другої ціни). */
+    private long freshCategory(String minBid) {
         return categoryService.create(new CreateCategoryRequest("Тест-" + UUID.randomUUID(), null,
-            new BigDecimal("5.00"), new BigDecimal("1.00"))).id();
+            new BigDecimal("5.00"), new BigDecimal(minBid))).id();
     }
 }

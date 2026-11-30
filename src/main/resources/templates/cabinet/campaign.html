@@ -94,9 +94,82 @@
     </form>
   </section>
 
+  <section class="card" aria-labelledby="auction-heading">
+    <h2 id="auction-heading">Результат аукціону</h2>
+    <p class="muted" data-test="auction-explanation">
+      <strong>Ставка</strong> це максимум, який ви готові платити за клік.
+      <strong>Фактична ціна</strong> це сума, яку справді списано: за правилом другої ціни ви платите
+      мінімум, потрібний, щоб утримати своє місце (не більше ставки).
+      <strong>Показник якості</strong> залежить від CTR оголошення (від 0,10 до 1,00, для нових товарів 0,50).
+    </p>
+    <div class="table-scroll" th:if="${not #lists.isEmpty(bidStats)}">
+      <table class="table" data-test="bid-stats">
+        <caption>Ставки, показник якості і фактична ціна кліку</caption>
+        <thead>
+          <tr>
+            <th scope="col">Товар</th>
+            <th scope="col" class="num">Ставка</th>
+            <th scope="col" class="num">Показник якості</th>
+            <th scope="col" class="num">Оплачених кліків</th>
+            <th scope="col" class="num">Фактична ціна кліку</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="b : ${bidStats}">
+            <th scope="row" th:text="${bidTitles[b.productId]}">Товар</th>
+            <td class="num" th:text="${@fmt.money(b.bidAmount)}">3,00 грн</td>
+            <td class="num" th:text="${@fmt.plain(b.qualityScore)}">0,50</td>
+            <td class="num" th:text="${b.paidClicks}">0</td>
+            <td class="num">
+              <span th:if="${b.actualCpc != null}" th:text="${@fmt.money(b.actualCpc)}">1,12 грн</span>
+              <span class="muted" th:if="${b.actualCpc == null}">Ще немає кліків</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" th:if="${#lists.isEmpty(bidStats)}">Ставок ще немає.</p>
+  </section>
+
   <section class="card" aria-labelledby="stats-heading">
     <h2 id="stats-heading">Статистика</h2>
-    <p class="muted">Статистика з’явиться згодом</p>
+    <form class="filter-bar" method="get"
+          th:action="@{/cabinet/{sid}/campaigns/{cid}(sid=${seller.id},cid=${campaign.id})}">
+      <div class="field">
+        <label for="from">З дати</label>
+        <input type="date" id="from" name="from" th:value="${stats.from}">
+      </div>
+      <div class="field">
+        <label for="to">По дату</label>
+        <input type="date" id="to" name="to" th:value="${stats.to}">
+      </div>
+      <button type="submit" class="btn btn-secondary">Показати</button>
+    </form>
+    <div class="table-scroll">
+      <table class="table" data-test="campaign-stats">
+        <caption>Покази, кліки, CTR і витрати кампанії
+          <span th:if="${stats.from != null or stats.to != null}">за обраний період</span>
+          <span th:if="${stats.from == null and stats.to == null}">за весь час</span></caption>
+        <thead>
+          <tr>
+            <th scope="col" class="num">Покази</th>
+            <th scope="col" class="num">Кліки</th>
+            <th scope="col" class="num">Оплачені кліки</th>
+            <th scope="col" class="num">CTR</th>
+            <th scope="col" class="num">Витрати</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num" data-test="impressions" th:text="${stats.impressions}">0</td>
+            <td class="num" data-test="clicks" th:text="${stats.clicks}">0</td>
+            <td class="num" th:text="${stats.paidClicks}">0</td>
+            <td class="num" data-test="ctr" th:text="${@fmt.percent(stats.ctr)}">0,00 %</td>
+            <td class="num" data-test="spend" th:text="${@fmt.money(stats.spend)}">0,00 грн</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </main>
 </body>

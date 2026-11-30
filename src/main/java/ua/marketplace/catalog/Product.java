@@ -92,6 +92,10 @@ public class Product {
         this.updatedAt = now;
     }
 
+    public void updateQualityScore(BigDecimal score) {
+        this.qualityScore = score;
+    }
+
     public Long getId() {
         return id;
     }

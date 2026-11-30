@@ -20,6 +20,12 @@ public final class AuctionRanker {
     public record Ranked(Candidate candidate, BigDecimal adRank, int position) {
     }
 
+    /** Місце в аукціоні з ціною кліка за правилом другої ціни. */
+    public record Priced(Ranked ranked, Money cpc) {
+    }
+
+    private static final BigDecimal STEP = new BigDecimal("0.01");
+
     private AuctionRanker() {
     }
 
@@ -48,5 +54,35 @@ public final class AuctionRanker {
             }
         }
         return result;
+    }
+
+    /**
+     * Аукціон другої ціни: cpc_i = min(bid_i, max(minBid, round(adRank_{i+1} / qs_i + 0.01))),
+     * останній учасник платить minBid (але не більше своєї ставки). Округлення HALF_UP.
+     * Ціна рахується за повним рейтингом, а повертаються лише перші slots місць.
+     */
+    public static List<Priced> rankAndPrice(List<Candidate> candidates, int slots, Money minBid) {
+        List<Ranked> all = rank(candidates, Integer.MAX_VALUE);
+        List<Priced> result = new ArrayList<>();
+        for (int i = 0; i < all.size() && i < slots; i++) {
+            Ranked current = all.get(i);
+            Ranked next = i + 1 < all.size() ? all.get(i + 1) : null;
+            result.add(new Priced(current, cpc(current, next, minBid)));
+        }
+        return result;
+    }
+
+    public static Money cpc(Ranked current, Ranked next, Money minBid) {
+        Money bid = current.candidate().bidAmount();
+        if (next == null) {
+            return Money.min(bid, minBid);
+        }
+        BigDecimal qs = current.candidate().qualityScore();
+        if (qs == null || qs.signum() <= 0) {
+            return bid;
+        }
+        BigDecimal price = next.adRank().divide(qs, 10, RoundingMode.HALF_UP).add(STEP)
+            .setScale(2, RoundingMode.HALF_UP);
+        return Money.min(bid, Money.max(minBid, Money.of(price)));
     }
 }

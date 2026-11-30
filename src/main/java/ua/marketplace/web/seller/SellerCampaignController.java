@@ -1,10 +1,12 @@
 package ua.marketplace.web.seller;
 
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ua.marketplace.advertising.AdsProperties;
 import ua.marketplace.advertising.CampaignService;
+import ua.marketplace.advertising.CampaignStatsService;
 import ua.marketplace.advertising.CampaignStatus;
 import ua.marketplace.advertising.dto.BidDto;
 import ua.marketplace.advertising.dto.BidRequest;
@@ -24,6 +27,7 @@ import ua.marketplace.advertising.dto.PatchCampaignRequest;
 import ua.marketplace.catalog.CategoryService;
 import ua.marketplace.catalog.ProductService;
 import ua.marketplace.catalog.ProductStatus;
+import ua.marketplace.catalog.ProductView;
 import ua.marketplace.catalog.dto.CategoryDto;
 import ua.marketplace.catalog.dto.ProductDto;
 import ua.marketplace.common.error.BusinessRuleException;
@@ -45,11 +49,13 @@ public class SellerCampaignController {
     private final AdsProperties adsProperties;
     private final UiErrors uiErrors;
     private final UiFormat fmt;
+    private final CampaignStatsService statsService;
 
     public SellerCampaignController(CabinetContext cabinet, CampaignService campaignService,
                                     ProductService productService, CategoryService categoryService,
                                     PlanLimits planLimits, AdsProperties adsProperties, UiErrors uiErrors,
-                                    UiFormat fmt) {
+                                    UiFormat fmt, CampaignStatsService statsService) {
+        this.statsService = statsService;
         this.cabinet = cabinet;
         this.campaignService = campaignService;
         this.productService = productService;
@@ -101,7 +107,10 @@ public class SellerCampaignController {
     // ---------------------------------------------------------------- деталі кампанії
 
     @GetMapping("/cabinet/{sellerId}/campaigns/{campaignId}")
-    public String detail(@PathVariable Long sellerId, @PathVariable Long campaignId, Model model) {
+    public String detail(@PathVariable Long sellerId, @PathVariable Long campaignId,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                         Model model) {
         cabinet.load(sellerId, model);
         CampaignDto campaign = cabinet.campaign(sellerId, campaignId);
         BudgetForm budgetForm = new BudgetForm();
@@ -110,7 +119,7 @@ public class SellerCampaignController {
         BidsForm bidsForm = new BidsForm();
         bidsForm.setRows(currentRows(sellerId, campaignId));
         model.addAttribute("bidsForm", bidsForm);
-        populateDetail(model, campaign);
+        populateDetail(model, campaign, from, to);
         return "cabinet/campaign";
     }
 
@@ -207,8 +216,20 @@ public class SellerCampaignController {
     }
 
     private void populateDetail(Model model, CampaignDto campaign) {
+        populateDetail(model, campaign, null, null);
+    }
+
+    private void populateDetail(Model model, CampaignDto campaign, LocalDate from, LocalDate to) {
         model.addAttribute("campaign", campaign);
         model.addAttribute("minBudget", adsProperties.minDailyBudget());
+        model.addAttribute("stats", statsService.stats(campaign.id(), from, to));
+        var bidStats = statsService.bidStats(campaign.id());
+        Map<Long, String> titles = new HashMap<>();
+        for (ProductView v : productService.findViews(bidStats.stream().map(b -> b.productId()).toList())) {
+            titles.put(v.id(), v.title());
+        }
+        model.addAttribute("bidStats", bidStats);
+        model.addAttribute("bidTitles", titles);
     }
 
     private List<ProductDto> activeProducts(Long sellerId) {
